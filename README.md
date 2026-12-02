@@ -5,6 +5,41 @@ Data Fusion Architectures (DFA) practical: localization of an iRobot Create 3 wi
 
 This repository holds the recorded data and helper scripts.
 
+```text
+data/bags/    recorded runs, one folder per run (.mcap + metadata.yaml)
+dfa/          Python code: bags.py reads a run into numpy arrays, robot.py has the robot constants
+scripts/      tools that run on the robot (lidar_offset.py)
+tests/        pytest checks for the loader
+```
+
+## Quick start
+
+Python 3.12 or newer, no ROS needed:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest
+```
+
+```python
+from dfa.bags import load_run, list_runs
+from dfa import robot
+
+run = load_run('run3_loop_a')
+run.ticks.t, run.ticks.left, run.ticks.right   # wheel encoders
+run.imu.gyro[:, 2]                             # turn rate from the IMU [rad/s]
+run.odom.x, run.odom.y, run.odom.yaw           # Create 3's own odometry, for comparison
+run.scans.ranges, run.scans.angles             # (N, 720) ranges [m], inf = no return
+robot.DIST_PER_TICK, robot.WHEEL_BASE
+```
+
+Every stream has its own time array `t` in seconds since the start of the bag (sensor header
+stamp where the message has one). Streams have different rates, so match them by `t`, e.g.
+`np.interp(run.ticks.t, run.imu.t, run.imu.gyro[:, 2])`. Run the code from the repository root
+so `dfa` can be imported.
+
 ## Data: `data/bags/`
 
 Five ROS 2 bags (MCAP), recorded on the robot's Raspberry Pi on 2026-11-27 while the robot was
@@ -50,6 +85,8 @@ be read in Python with the `mcap` + `mcap-ros2-support` packages, or opened in F
 | Robot length (incl. bumper) | 341.9 mm, axle → back ≈ 165 mm | iRobot drawing |
 | LiDAR mount (`base_footprint → laser_frame`) | x = −0.021 m, y = 0, z = 0.144 m, no rotation | measured, see below |
 
+The same values are in `dfa/robot.py`.
+
 The LiDAR x offset was measured against a wall with `lidar_offset.py`, at two distances
 (0.165 m and 0.219 m from wall to axle). Both gave x ≈ −0.0205 m, so the static TF in
 `create3_lidar_slam/launch/sensors_launch.py` was changed from −0.027 to −0.021 before recording.
@@ -75,6 +112,6 @@ TODO (fill in from the lab notes):
 
 ## Scripts
 
-- `lidar_offset.py`: run on the robot with the back towards a wall. Fits lines to the scan in
-  front/left/back/right sectors and computes the LiDAR x offset:
-  `python3 lidar_offset.py --axle-to-wall 0.165`
+- `scripts/lidar_offset.py`: run on the robot with the back towards a wall. Fits lines to the
+  scan in front/left/back/right sectors and computes the LiDAR x offset:
+  `python3 scripts/lidar_offset.py --axle-to-wall 0.165`
