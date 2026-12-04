@@ -7,16 +7,19 @@ This repository holds the recorded data and helper scripts.
 
 ```text
 data/bags/    recorded runs, one folder per run (.mcap + metadata.yaml)
-dfa/          Python code: bags.py reads a run into numpy arrays, robot.py has the robot constants
+dfa/          Python code without ROS, used offline and on the robot: robot.py has the robot
+              constants, bags.py reads a run into numpy arrays, replay.py goes through it in
+              time order
 docs/         guides: reading_bags.md (bags in Python), robot_setup.md (ROS on the robot)
 ros/          ROS 2 workspace for the robot: dfa_bringup starts the LiDAR and its transform
 scripts/      env.sh sets up ROS on the robot, lidar_offset.py measures the LiDAR mount
-tests/        pytest checks for the loader
+tests/        pytest checks for dfa/
 ```
 
 The project runs in two modes: on the robot with ROS 2 Jazzy (live topics), and offline on any
-PC with plain Python (the recorded bags, no ROS). How to set up each one:
-[docs/robot_setup.md](docs/robot_setup.md).
+PC with plain Python (the recorded bags, no ROS). The logic lives in `dfa/` and never imports
+ROS, the ROS node on the robot only passes message fields into it. How to set up each mode and
+the rules for shared code: [docs/robot_setup.md](docs/robot_setup.md).
 
 ## Quick start
 
@@ -43,8 +46,8 @@ robot.DIST_PER_TICK, robot.WHEEL_BASE
 
 Every stream has its own time array `t` in seconds since the start of the bag (sensor header
 stamp where the message has one). Streams have different rates, so match them by `t`, e.g.
-`np.interp(run.ticks.t, run.imu.t, run.imu.gyro[:, 2])`. Keep your scripts in the repository
-root so `dfa` can be imported.
+`np.interp(run.ticks.t, run.imu.t, run.imu.gyro[:, 2])`. To feed a filter the way it gets the
+data on the robot, use `dfa.replay.events(run)`.
 
 Step-by-step guide with more examples: [docs/reading_bags.md](docs/reading_bags.md).
 

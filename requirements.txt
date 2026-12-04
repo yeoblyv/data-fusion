@@ -8,3 +8,4 @@ pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.2.0
 zstandard==0.25.0
+-e .

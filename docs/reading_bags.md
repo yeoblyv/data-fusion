@@ -18,9 +18,8 @@ python -m pytest                 # all tests should pass
 
 Next time you only need the `activate` line.
 
-Put your own scripts and notebooks in the repository root (the folder with `README.md`).
-Python looks for the `dfa` package next to the script you run, so a script in a subfolder
-won't find it.
+`requirements.txt` also installs our own `dfa` package (the `-e .` line), so your scripts and
+notebooks can be in any folder, as long as the venv is active.
 
 ## 2. Load a run
 
@@ -145,6 +144,29 @@ x_robot = x + robot.LIDAR_X
 y_robot = y + robot.LIDAR_Y
 ```
 
+### Go through a run in time order
+
+On the robot, a node gets the messages one by one, mixed: a few IMU messages, then wheel
+ticks, then a scan, and so on. `events` gives the recorded messages in that same order, so a
+filter can be fed exactly like it will be on the robot:
+
+```python
+from dfa.replay import events
+
+run = load_run('run3_loop_a')
+
+for t, stream, i in events(run, 'ticks', 'imu', 'scans'):
+    if stream == 'ticks':
+        left, right = run.ticks.left[i], run.ticks.right[i]     # predict with the wheels
+    elif stream == 'imu':
+        gyro_z = run.imu.gyro[i, 2]
+    elif stream == 'scans':
+        ranges = run.scans.ranges[i]                             # correct with the lidar
+```
+
+`t` is the time of that message, `stream` says which sensor it is from and `i` is its row in
+that sensor's arrays. Leave out the stream names to get all sensors.
+
 ### Plot it (optional)
 
 `matplotlib` is not in `requirements.txt`. Install it with `pip install matplotlib` if you
@@ -185,7 +207,9 @@ See which topics a bag has:
 from mcap.reader import make_reader
 from mcap_ros2.decoder import DecoderFactory
 
-path = 'data/bags/run3_loop_a/run3_loop_a_0.mcap'
+from dfa.bags import BAGS_DIR                # data/bags, found from any folder
+
+path = BAGS_DIR / 'run3_loop_a' / 'run3_loop_a_0.mcap'
 
 with open(path, 'rb') as f:
     reader = make_reader(f, decoder_factories=[DecoderFactory()])
@@ -224,8 +248,7 @@ the sensor measured it. `message.log_time` is when the bag received it, a few ms
 
 | Problem | Fix |
 |---|---|
-| `No module named 'dfa'` | Move the script or notebook to the repository root, next to `README.md`. |
-| `No module named 'mcap'` or `'numpy'` | The venv is not active: `source .venv/bin/activate`. |
+| `No module named 'dfa'`, `'mcap'` or `'numpy'` | The venv is not active (`source .venv/bin/activate`), or `pip install -r requirements.txt` was not run in it. |
 | `FileNotFoundError` from `load_run` | Check the run name, `list_runs()` shows the right ones. |
 | Lots of `nan` after maths on `ranges` | `ranges` has `inf` for missing echoes, filter with `np.isfinite` first. |
 | Yaw jumps by about 6.28 | Angles wrap at +-pi. Use `np.unwrap` before plotting or interpolating. |

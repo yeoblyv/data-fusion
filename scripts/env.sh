@@ -14,4 +14,10 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ -f "$repo_dir/ros/install/setup.bash" ]; then
   source "$repo_dir/ros/install/setup.bash"
 fi
+# so launch files and nodes can `import dfa`. ros2 runs with the system python, a venv
+# wouldn't be seen, and pip's numpy 2 would clash with the numpy 1.26 ROS Jazzy is built on
+case ":$PYTHONPATH:" in
+  *":$repo_dir:"*) ;;
+  *) export PYTHONPATH="$repo_dir${PYTHONPATH:+:$PYTHONPATH}" ;;
+esac
 unset repo_dir

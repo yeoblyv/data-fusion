@@ -10,6 +10,8 @@ from launch import LaunchDescription
 from launch.actions import GroupAction
 from launch_ros.actions import Node, PushRosNamespace, SetRemap
 
+from dfa import robot  # found through PYTHONPATH, set by scripts/env.sh
+
 
 def generate_launch_description() -> LaunchDescription:
     # scripts/env.sh sets ROBOT_NAMESPACE
@@ -34,8 +36,8 @@ def generate_launch_description() -> LaunchDescription:
         ],
     )
 
-    # the lidar faces forward on this robot, so no rotation. Same numbers as in the
-    # README (Robot parameters) and dfa/robot.py, x measured with scripts/lidar_offset.py
+    # the lidar faces forward on this robot, so no rotation. The position comes from
+    # dfa/robot.py, so the offline code and the robot use the same numbers
     mount_tf = Node(
         package='tf2_ros',
         executable='static_transform_publisher',
@@ -43,8 +45,9 @@ def generate_launch_description() -> LaunchDescription:
         arguments=[
             '--frame-id', 'base_footprint',
             '--child-frame-id', 'laser_frame',
-            '--x', '-0.021',
-            '--z', '0.144',
+            '--x', str(robot.LIDAR_X),
+            '--y', str(robot.LIDAR_Y),
+            '--z', str(robot.LIDAR_Z),
         ],
     )  # fmt: skip
 

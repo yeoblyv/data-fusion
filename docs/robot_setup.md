@@ -11,6 +11,33 @@ Both use the same topic names and frames, because the bags were recorded on the 
 namespace `/robot_4`, LiDAR in `laser_frame`, robot in `base_footprint`. So code written
 offline against the bags sees the same data as on the robot.
 
+## One code base for both
+
+```text
+                  dfa/  plain Python + numpy, no ROS imports
+                  robot.py, and later odometry, the filter, the map
+                    ^                               ^
+     offline, any PC                         robot, ROS 2
+     dfa/bags.py + dfa/replay.py             ros/ node: ROS callbacks
+     bag -> messages in time order           call the same functions
+```
+
+Rules that keep it working:
+
+- `dfa/` never imports `rclpy` or ROS messages. Its functions take numbers and numpy arrays,
+  not a ROS message and not a `Run`. The ROS node only takes the fields out of a message and
+  passes them on.
+- Time comes only from the message stamps, and the code only uses time differences. Offline
+  `t` starts at 0, on the robot it is the clock time, and that must not matter.
+- Offline, feed the code with `dfa.replay.events`, which gives the messages in the order a
+  node on the robot gets them.
+
+How `dfa` gets found: offline `pip install -r requirements.txt` installs it into the venv.
+On the robot `scripts/env.sh` adds the repository to `PYTHONPATH`, because `ros2` runs with
+the system Python and wouldn't see a venv. Don't `pip install` numpy on the Pi: ROS 2 Jazzy
+is built on Ubuntu's numpy 1.26 and a newer one can break it. `dfa/bags.py` and
+`dfa/replay.py` need `mcap` and are only for offline work.
+
 ## Offline mode (any PC)
 
 No ROS needed. The bags are read with Python libraries (`mcap`), see
@@ -32,7 +59,7 @@ pip install -r requirements.txt
 | Namespace | `/robot_4` | `scripts/env.sh`, on the Create 3 web page |
 | RMW | `rmw_cyclonedds_cpp` | `scripts/env.sh`, has to match the Create 3 |
 | LiDAR | RPLIDAR A1M8 on `/dev/ttyUSB0`, 115200 baud, frame `laser_frame` | `robot.launch.py` |
-| LiDAR mount | `base_footprint` -> `laser_frame`: x = -0.021 m, z = 0.144 m, no rotation | `robot.launch.py` |
+| LiDAR mount | `base_footprint` -> `laser_frame`: x = -0.021 m, z = 0.144 m, no rotation | `dfa/robot.py`, read by `robot.launch.py` |
 
 The LiDAR on this robot faces forward, so the mount transform has no 180 deg turn.
 
