@@ -8,14 +8,19 @@ This repository holds the recorded data and helper scripts.
 ```text
 data/bags/    recorded runs, one folder per run (.mcap + metadata.yaml)
 dfa/          Python code: bags.py reads a run into numpy arrays, robot.py has the robot constants
-docs/         guides (reading_bags.md: how to read the bags in Python, with examples)
-scripts/      tools that run on the robot (lidar_offset.py)
+docs/         guides: reading_bags.md (bags in Python), robot_setup.md (ROS on the robot)
+ros/          ROS 2 workspace for the robot: dfa_bringup starts the LiDAR and its transform
+scripts/      env.sh sets up ROS on the robot, lidar_offset.py measures the LiDAR mount
 tests/        pytest checks for the loader
 ```
 
+The project runs in two modes: on the robot with ROS 2 Jazzy (live topics), and offline on any
+PC with plain Python (the recorded bags, no ROS). How to set up each one:
+[docs/robot_setup.md](docs/robot_setup.md).
+
 ## Quick start
 
-Python 3.12 or newer, no ROS needed:
+Offline mode, Python 3.12 or newer, no ROS needed:
 
 ```bash
 python3 -m venv .venv
