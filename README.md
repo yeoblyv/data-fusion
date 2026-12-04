@@ -8,6 +8,7 @@ This repository holds the recorded data and helper scripts.
 ```text
 data/bags/    recorded runs, one folder per run (.mcap + metadata.yaml)
 dfa/          Python code: bags.py reads a run into numpy arrays, robot.py has the robot constants
+docs/         guides (reading_bags.md: how to read the bags in Python, with examples)
 scripts/      tools that run on the robot (lidar_offset.py)
 tests/        pytest checks for the loader
 ```
@@ -37,8 +38,10 @@ robot.DIST_PER_TICK, robot.WHEEL_BASE
 
 Every stream has its own time array `t` in seconds since the start of the bag (sensor header
 stamp where the message has one). Streams have different rates, so match them by `t`, e.g.
-`np.interp(run.ticks.t, run.imu.t, run.imu.gyro[:, 2])`. Run the code from the repository root
-so `dfa` can be imported.
+`np.interp(run.ticks.t, run.imu.t, run.imu.gyro[:, 2])`. Keep your scripts in the repository
+root so `dfa` can be imported.
+
+Step-by-step guide with more examples: [docs/reading_bags.md](docs/reading_bags.md).
 
 ## Data: `data/bags/`
 
