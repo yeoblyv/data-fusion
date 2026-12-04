@@ -1,12 +1,3 @@
-"""Read the recorded ROS 2 bags (MCAP) into numpy arrays, no ROS install needed.
-
-    from dfa.bags import load_run
-    run = load_run('run3_loop_a')
-    run.ticks.left, run.imu.gyro[:, 2], run.scans.ranges, ...
-
-All times `t` are in seconds since the first message of the bag.
-"""
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,55 +7,56 @@ from mcap_ros2.decoder import DecoderFactory
 
 BAGS_DIR = Path(__file__).resolve().parent.parent / 'data' / 'bags'
 
-# last part of the topic name, so it works for any /robot_N namespace
+# without the /robot_N prefix
 TOPICS = ('wheel_ticks', 'imu', 'odom', 'mouse', 'scan', 'cmd_vel', 'slip_status')
 
 
+# SI units everywhere (m, rad, s)
 @dataclass
 class WheelTicks:
     t: np.ndarray
-    left: np.ndarray  # encoder counter, keeps counting since robot boot (not 0 at run start)
+    left: np.ndarray  # counts since robot boot, not 0 at the start of a run
     right: np.ndarray
 
 
 @dataclass
 class Imu:
     t: np.ndarray
-    gyro: np.ndarray  # (N, 3) rad/s
-    accel: np.ndarray  # (N, 3) m/s^2
-    yaw: np.ndarray  # rad, the Create 3's own orientation estimate
+    gyro: np.ndarray  # (N, 3)
+    accel: np.ndarray  # (N, 3)
+    yaw: np.ndarray
 
 
 @dataclass
 class Odom:
     t: np.ndarray
-    x: np.ndarray  # m, Create 3 odom frame, not the arena frame
+    x: np.ndarray  # robot's odom frame, not the arena
     y: np.ndarray
-    yaw: np.ndarray  # rad
-    v: np.ndarray  # forward speed, m/s
-    w: np.ndarray  # turn rate, rad/s
+    yaw: np.ndarray
+    v: np.ndarray
+    w: np.ndarray
 
 
 @dataclass
 class Mouse:
     t: np.ndarray
-    x: np.ndarray  # m, integrated floor motion in the 'mouse' frame (see tf_static)
+    x: np.ndarray
     y: np.ndarray
-    squal: np.ndarray  # surface quality, low = sensor sees little texture
+    squal: np.ndarray
 
 
 @dataclass
 class Scans:
     t: np.ndarray
-    ranges: np.ndarray  # (N, rays) m, inf = no return
-    angles: np.ndarray  # (rays,) rad in laser_frame, 0 = front, counterclockwise
+    ranges: np.ndarray  # (N, rays), inf = no return
+    angles: np.ndarray
     range_min: float
     range_max: float
 
 
 @dataclass
 class CmdVel:
-    t: np.ndarray  # Twist has no header, so this is the time the bag received it
+    t: np.ndarray  # bag receive time, Twist has no stamp
     v: np.ndarray
     w: np.ndarray
 
@@ -72,13 +64,13 @@ class CmdVel:
 @dataclass
 class Slip:
     t: np.ndarray
-    slipping: np.ndarray  # bool
+    slipping: np.ndarray
 
 
 @dataclass
 class Run:
     name: str
-    start_time: float  # unix time [s] of the first message, all t are relative to it
+    start_time: float  # unix time of the first message, every t counts from here
     ticks: WheelTicks
     imu: Imu
     odom: Odom
@@ -89,26 +81,20 @@ class Run:
 
 
 def list_runs(bags_dir: Path = BAGS_DIR) -> list[str]:
-    """Return the names of all recorded runs, e.g. ['run0_static', ...]."""
     return sorted(p.name for p in Path(bags_dir).iterdir() if p.is_dir())
 
 
 def yaw_from_quat(x, y, z, w):
-    """Return the rotation about z [rad] of a quaternion. Works on floats and arrays."""
     return np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
 
 def _table(rows: list, n_cols: int) -> np.ndarray:
-    # reshape keeps the column count when a topic has no messages (cmd_vel in run0)
+    # reshape so a topic without messages (cmd_vel in run0) still has n_cols columns
     return np.array(rows, dtype=float).reshape(-1, n_cols)
 
 
 def load_run(name: str, bags_dir: Path = BAGS_DIR) -> Run:
-    """Read one run, e.g. 'run3_loop_a', from data/bags."""
     path = Path(bags_dir) / name / f'{name}_0.mcap'
-    if not path.exists():
-        raise FileNotFoundError(f'{path} not found, runs: {", ".join(list_runs(bags_dir))}')
-
     rows = {key: [] for key in TOPICS}
     ranges = []
     scan_info = None
@@ -121,7 +107,7 @@ def load_run(name: str, bags_dir: Path = BAGS_DIR) -> Run:
 
         for _, channel, message, msg in reader.iter_decoded_messages(topics=topics):
             key = channel.topic.split('/')[-1]
-            # header stamp = when the sensor measured it, a few ms before the bag got it
+            # measurement time, the log time is a few ms later
             if hasattr(msg, 'header'):
                 stamp_ns = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
             else:

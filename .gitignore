@@ -8,7 +8,7 @@ __pycache__/
 # course slides and notebooks from Brightspace, not ours to share
 course/
 
-# colcon build output of the ROS workspace
+# colcon
 ros/build/
 ros/install/
 ros/log/

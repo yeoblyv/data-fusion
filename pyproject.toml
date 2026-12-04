@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dfa"
 version = "0.0.0"
-description = "Localization of an iRobot Create 3 with a 2D LiDAR: shared code for offline and robot"
+description = "DFA project code, used offline and on the robot"
 requires-python = ">=3.12"
-# numpy>=1.26 so Ubuntu 24.04's own numpy, the one ROS 2 Jazzy on the robot uses, is enough
+# 1.26 is what ROS Jazzy on the Pi comes with
 dependencies = ["numpy>=1.26", "mcap", "mcap-ros2-support"]
 
 [tool.setuptools]

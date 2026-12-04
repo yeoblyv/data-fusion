@@ -23,14 +23,13 @@ def test_streams_are_sorted_and_shaped(name):
     assert run.imu.gyro.shape == (run.imu.t.size, 3)
 
 
-def test_static_run_has_no_cmd_vel():
-    # teleop was not running in run0, the loader must still give empty arrays
+def test_empty_cmd_vel_in_run0():
     cmd = load_run('run0_static').cmd_vel
     assert cmd.t.shape == cmd.v.shape == (0,)
 
 
 def test_ticks_and_gyro_agree_on_turning():
-    # if left/right or the gyro sign got mixed up, the two turn rates would not match
+    # fails if the wheels are swapped or the gyro sign is flipped
     run = load_run('run2_rotate')
     t = run.ticks.t
     d_left = np.diff(run.ticks.left) * robot.DIST_PER_TICK
